@@ -1,0 +1,10 @@
+export { DashboardHeader } from './DashboardHeader';
+export type { DashboardHeaderProps } from './DashboardHeader';
+export { DashboardStats } from './DashboardStats';
+export type { DashboardStatsProps } from './DashboardStats';
+export { PopularLanguagesSection } from './PopularLanguagesSection';
+export type { PopularLanguagesSectionProps } from './PopularLanguagesSection';
+export { QuickActions } from './QuickActions';
+export type { QuickActionsProps } from './QuickActions';
+export { RecentSnippetsSection } from './RecentSnippetsSection';
+export type { RecentSnippetsSectionProps } from './RecentSnippetsSection';
