@@ -1,4 +1,5 @@
 export {
+  clearAppCacheDirectory,
   copyFileToFolder,
   createFolder,
   deleteEntry,
@@ -13,6 +14,7 @@ export {
   moveFileToFolder,
   renameEntry,
   resolveUriFromRelativePath,
+  saveTextFileToVault,
   searchVaultEntries,
   validateEntryName,
 } from './vaultStorage';

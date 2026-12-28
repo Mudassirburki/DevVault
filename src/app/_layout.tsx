@@ -92,6 +92,7 @@ function RootLayoutNav() {
         <Stack.Screen name="snippets/create" options={{ title: 'New Snippet' }} />
         <Stack.Screen name="snippets/[id]" options={{ title: 'Snippet Details' }} />
         <Stack.Screen name="snippets/edit/[id]" options={{ title: 'Edit Snippet' }} />
+        <Stack.Screen name="snippets/ai/[id]" options={{ title: 'AI Assistant' }} />
       </Stack>
     </ThemeProvider>
   );

@@ -20,6 +20,7 @@ import {
   toggleFavorite,
   type FileRecord,
 } from '@/database';
+import { ExportModal } from '@/features/export';
 import { colors, radii, spacing, typography } from '@/theme';
 import type { Snippet } from '@/types';
 import { formatRelativeDate } from '@/utils/date';
@@ -33,6 +34,7 @@ export default function SnippetDetailScreen() {
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
 
   const loadSnippet = useCallback(async () => {
     if (!id) {
@@ -208,10 +210,24 @@ export default function SnippetDetailScreen() {
 
       <View style={styles.actions}>
         <Button
-          label={copied ? 'Copied to Clipboard' : 'Copy Code'}
+          label="AI Assistant"
           variant="primary"
-          onPress={handleCopyCode}
+          onPress={() => router.push(`/snippets/ai/${snippet.id}`)}
         />
+        <View style={styles.secondaryActions}>
+          <Button
+            label={copied ? 'Copied' : 'Copy Code'}
+            variant="secondary"
+            onPress={handleCopyCode}
+            style={styles.halfButton}
+          />
+          <Button
+            label="Export & Share"
+            variant="secondary"
+            onPress={() => setExportOpen(true)}
+            style={styles.halfButton}
+          />
+        </View>
         <View style={styles.secondaryActions}>
           <Button
             label="Edit"
@@ -228,6 +244,12 @@ export default function SnippetDetailScreen() {
           />
         </View>
       </View>
+
+      <ExportModal
+        visible={exportOpen}
+        snippet={snippet}
+        onClose={() => setExportOpen(false)}
+      />
     </ScreenContainer>
   );
 }

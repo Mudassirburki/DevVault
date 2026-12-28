@@ -1,6 +1,18 @@
-export type ExportFormat = 'json' | 'markdown';
+export type ExportFormat = 'txt' | 'js' | 'json';
 
-export interface ExportOptions {
+export interface ExportFormatOption {
   format: ExportFormat;
-  includeMetadata: boolean;
+  label: string;
+  extension: '.txt' | '.js' | '.json';
+  mimeType: string;
+  uti: string;
+  description: string;
+}
+
+export interface FormattedExportPayload {
+  filename: string;
+  extension: '.txt' | '.js' | '.json';
+  mimeType: string;
+  uti: string;
+  content: string;
 }
