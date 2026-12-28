@@ -1,4 +1,16 @@
 export {
+  attachFileToSnippet,
+  deleteFileRecordByPath,
+  detachFileFromSnippet,
+  getFileByRelativePath,
+  getFilesForSnippet,
+  getFileStats,
+  renameOrMoveFileRecord,
+  searchFileRecords,
+  upsertFileRecord,
+} from './fileRepository';
+export type { FileRecord, UpsertFileInput } from './fileRepository';
+export {
   createSnippet,
   deleteSnippet,
   getAllSnippets,

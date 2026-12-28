@@ -4,11 +4,14 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Badge, Card, CodeBlock, EmptyState, SectionHeader } from '@/components';
 import { getLanguageMeta } from '@/constants';
 import { colors, spacing, typography } from '@/theme';
-
-import type { RecentSnippetPreview } from '../types';
+import type { Snippet } from '@/types';
+import { formatRelativeDate } from '@/utils/date';
 
 export interface RecentSnippetsSectionProps {
-  snippets: RecentSnippetPreview[];
+  snippets: Snippet[];
+  title?: string;
+  emptyTitle?: string;
+  emptyDescription?: string;
   onPressSnippet: (snippetId: string) => void;
   onToggleFavorite: (snippetId: string) => void;
   onResetFilter?: () => void;
@@ -16,6 +19,9 @@ export interface RecentSnippetsSectionProps {
 
 export function RecentSnippetsSection({
   snippets,
+  title = 'Recent Snippets',
+  emptyTitle = 'No snippets yet',
+  emptyDescription = 'Create your first code snippet to store it offline in DevVault.',
   onPressSnippet,
   onToggleFavorite,
   onResetFilter,
@@ -23,18 +29,18 @@ export function RecentSnippetsSection({
   return (
     <View style={styles.section}>
       <SectionHeader
-        title="Recent Snippets"
+        title={title}
         actionLabel={onResetFilter ? 'Show all' : undefined}
         onActionPress={onResetFilter}
       />
 
       {snippets.length === 0 ? (
         <EmptyState
-          title="No matching snippets"
-          description="Try a different search query or clear the selected language filter."
-          iosIcon="magnifyingglass"
-          androidIcon="search"
-          webIcon="search"
+          title={emptyTitle}
+          description={emptyDescription}
+          iosIcon="chevron.left.forwardslash.chevron.right"
+          androidIcon="code"
+          webIcon="code"
           actionLabel={onResetFilter ? 'Reset filter' : undefined}
           onAction={onResetFilter}
         />
@@ -55,7 +61,9 @@ export function RecentSnippetsSection({
                     </Text>
                     <View style={styles.metaRow}>
                       <Badge label={langMeta.label} dotColor={langMeta.color} />
-                      <Text style={styles.dateText}>Updated {snippet.updatedLabel}</Text>
+                      <Text style={styles.dateText}>
+                        Updated {formatRelativeDate(snippet.updatedAt)}
+                      </Text>
                     </View>
                   </View>
 
@@ -81,7 +89,7 @@ export function RecentSnippetsSection({
                 <CodeBlock
                   code={snippet.code}
                   language={snippet.language}
-                  filename={snippet.filename}
+                  filename={`${snippet.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'snippet'}${langMeta.extension}`}
                   maxLines={4}
                 />
               </Card>

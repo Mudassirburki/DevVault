@@ -1,8 +1,12 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { migration001Initial, type Migration } from './001_initial';
+import { migration002Files } from './002_files';
 
-const MIGRATIONS: readonly Migration[] = [migration001Initial];
+const MIGRATIONS: readonly Migration[] = [
+  migration001Initial,
+  migration002Files,
+];
 
 export async function runMigrations(db: SQLiteDatabase): Promise<void> {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');

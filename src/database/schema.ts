@@ -38,3 +38,34 @@ CREATE INDEX IF NOT EXISTS idx_snippets_title ON snippets(title);
 CREATE INDEX IF NOT EXISTS idx_tags_name ON tags(name);
 CREATE INDEX IF NOT EXISTS idx_snippet_tags_tag_id ON snippet_tags(tag_id);
 `;
+
+export const CREATE_FILES_TABLE = `
+CREATE TABLE IF NOT EXISTS files (
+  id TEXT PRIMARY KEY NOT NULL,
+  name TEXT NOT NULL,
+  relative_path TEXT UNIQUE NOT NULL,
+  extension TEXT NOT NULL,
+  mime_type TEXT,
+  size INTEGER NOT NULL DEFAULT 0,
+  is_directory INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+`;
+
+export const CREATE_SNIPPET_FILES_TABLE = `
+CREATE TABLE IF NOT EXISTS snippet_files (
+  snippet_id TEXT NOT NULL,
+  file_id TEXT NOT NULL,
+  PRIMARY KEY (snippet_id, file_id),
+  FOREIGN KEY (snippet_id) REFERENCES snippets(id) ON DELETE CASCADE,
+  FOREIGN KEY (file_id) REFERENCES files(id) ON DELETE CASCADE
+);
+`;
+
+export const CREATE_FILE_INDEXES = `
+CREATE INDEX IF NOT EXISTS idx_files_relative_path ON files(relative_path);
+CREATE INDEX IF NOT EXISTS idx_files_name ON files(name);
+CREATE INDEX IF NOT EXISTS idx_files_is_directory ON files(is_directory);
+CREATE INDEX IF NOT EXISTS idx_snippet_files_file_id ON snippet_files(file_id);
+`;

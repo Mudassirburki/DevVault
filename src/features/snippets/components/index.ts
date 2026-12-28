@@ -8,3 +8,5 @@ export { QuickActions } from './QuickActions';
 export type { QuickActionsProps } from './QuickActions';
 export { RecentSnippetsSection } from './RecentSnippetsSection';
 export type { RecentSnippetsSectionProps } from './RecentSnippetsSection';
+export { SnippetForm } from './SnippetForm';
+export type { SnippetFormProps } from './SnippetForm';

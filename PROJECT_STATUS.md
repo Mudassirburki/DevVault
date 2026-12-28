@@ -7,32 +7,44 @@
 - **Path Aliases**: Configured `@/*` to resolve to `./src/*` in `tsconfig.json`.
 - **Dark Mode**: Configured `userInterfaceStyle: "dark"` and splash background `#0B0B14` in `app.json`.
 
-### Folder Architecture (`src/`)
-- `src/app/`: Expo Router navigation root (`_layout.tsx`, `index.tsx`), 4-tab layout (`(tabs)/_layout.tsx`, `index.tsx`, `favorites.tsx`, `files.tsx`, `settings.tsx`), and snippet route scaffolds (`snippets/create.tsx`, `snippets/[id].tsx`, `snippets/edit/[id].tsx`).
-- `src/components/`: Reusable components organized into `ui/`, `layout/`, `forms/`, `feedback/`, and `code/`.
-- `src/features/`: Feature modules for `snippets/`, `favorites/`, `file-manager/`, `ai/`, `export/`, and `settings/`.
-- `src/theme/`: Centralized design tokens (`colors.ts`, `typography.ts`, `spacing.ts`, `index.ts`).
-- `src/database/`, `src/services/`, `src/hooks/`, `src/store/`, `src/constants/`, `src/utils/`, `src/types/`.
-
 ---
 
 ## Phase 2: DevVault Home Dashboard UI (Completed)
 
-### Implemented Dashboard Modules (`src/features/snippets/`)
-- **Types & Preview Data**:
-  - `src/features/snippets/types/dashboard.ts`: TypeScript interfaces for stats, quick actions, recent snippet previews, and popular languages.
-  - `src/features/snippets/services/previewData.ts`: Isolated temporary preview data (`PREVIEW_RECENT_SNIPPETS`, `PREVIEW_DASHBOARD_STATS`, `POPULAR_LANGUAGES`) without fabricating SQLite database stats.
-  - Extended `CodeLanguage` in `src/types/snippet.ts` and `SUPPORTED_LANGUAGES` in `src/constants/languages.ts` with `java` and `cpp`.
-- **Modular Dashboard Components (`src/features/snippets/components/`)**:
-  - `DashboardHeader.tsx`: DevVault logo badge, app name, welcome message, and Settings shortcut (`/ (tabs)/settings`).
-  - `DashboardStats.tsx`: 3-card summary row (`Total Snippets`, `Favorites`, `Saved Files`).
-  - `QuickActions.tsx`: Interactive `Create Snippet` (`/snippets/create`) and `Browse Files` (`/(tabs)/files`) cards.
-  - `PopularLanguagesSection.tsx`: Interactive horizontal filter chips for JavaScript, TypeScript, Python, Java, and C++.
-  - `RecentSnippetsSection.tsx`: Snippet cards with title, language badge, updated date, interactive favorite toggle, compact `CodeBlock` preview (`maxLines={4}`), and navigation to `/snippets/[id]`.
-- **Home Screen & Navigation**:
-  - `src/features/snippets/SnippetsOverview.tsx`: Composes all dashboard sections with search + language filtering.
-  - `src/app/(tabs)/_layout.tsx`: Hid default tab header on `index` so `DashboardHeader` renders cleanly with safe-area top padding.
+- Modular dashboard components under `src/features/snippets/components/` (`DashboardHeader`, `DashboardStats`, `QuickActions`, `PopularLanguagesSection`, `RecentSnippetsSection`).
+- Extended `CodeLanguage` and `SUPPORTED_LANGUAGES` with `java` and `cpp`.
+
+---
+
+## Phase 3: SQLite Database & Real Snippet Management (Completed)
+
+- Installed `expo-sqlite` and `expo-clipboard`.
+- Built versioned SQLite schema & migrations (`snippets`, `tags`, `snippet_tags`) and transactional repositories (`snippetRepository.ts`, `tagRepository.ts`).
+- Implemented Create, Details, and Edit snippet screens with validation, clipboard copy, debounced SQLite search, language filters, and favorites.
+
+---
+
+## Phase 4: DevVault Local File Manager (Completed)
+
+### Dependencies Installed
+- `expo-file-system` and `expo-image-picker` installed via `npx expo install`.
+
+### Database Migration & Repository (`src/database/`)
+- `src/database/migrations/002_files.ts`: Added schema migration v2 creating `files` and `snippet_files` (composite primary key with `ON DELETE CASCADE` foreign keys to `snippets` and `files`) plus search/path indexes.
+- `src/database/repositories/fileRepository.ts`: Metadata CRUD, prefix-safe folder/file rename & move updates, filename search, `attachFileToSnippet`, `detachFileFromSnippet`, `getFilesForSnippet`, and `getFileStats`.
+
+### Local Filesystem Service (`src/services/filesystem/`)
+- `src/services/filesystem/vaultStorage.ts`: Scoped all operations inside app-managed `Paths.document/devvault-files/` with path traversal protection (`normalizeRelativePath`), name validation (`validateEntryName`), overwrite prevention, folder creation, `expo-image-picker` image/screenshot import with permission handling, rename, copy, move, delete, and search.
+
+### File Manager UI & Integration (`src/features/file-manager/`)
+- `src/features/file-manager/FileManagerOverview.tsx` & `src/features/file-manager/components/` (`FileIcon`, `FileEntryRow`, `TextPromptModal`, `FolderPickerModal`, `SnippetAttachModal`, `FileDetailsModal`, `FileOptionsModal`).
+- Connected `Saved Files` stat in `SnippetsOverview.tsx` to `getFileStats()`.
+- Displayed attached files on `src/app/snippets/[id].tsx` via `getFilesForSnippet()`.
+
+### Verification Status
+- `npx tsc --noEmit` passed with exit code `0`.
+- `npx expo export --platform android` verified.
+- Live runtime/device testing (folder creation, image picker import, rename, copy, move, delete, and snippet attachment) requires running on an Android emulator or physical device (`npx expo start --android`), as no emulator is bound to this worktree.
 
 ### Next Phases (Not Yet Implemented)
-- Phase 3: SQLite database schema, migrations, repositories, and real snippet CRUD.
-- Phase 4: File manager, export, and AI assistant integrations.
+- Phase 5: Export & AI assistant integrations.

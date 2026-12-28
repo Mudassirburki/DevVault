@@ -2,10 +2,12 @@ import { useFonts } from 'expo-font';
 import { Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import 'react-native-reanimated';
 
-import { colors, navigationTheme } from '@/theme';
+import { initializeDatabase } from '@/database';
+import { colors, navigationTheme, spacing, typography } from '@/theme';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -20,23 +22,55 @@ export const unstable_settings = {
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const [loaded, error] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     SpaceMono: require('../../assets/fonts/SpaceMono-Regular.ttf'),
   });
-
-  // Expo Router uses Error Boundaries to catch errors in the navigation tree.
-  useEffect(() => {
-    if (error) throw error;
-  }, [error]);
+  const [dbReady, setDbReady] = useState(false);
+  const [dbError, setDbError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (loaded) {
+    if (fontError) throw fontError;
+  }, [fontError]);
+
+  useEffect(() => {
+    let mounted = true;
+    initializeDatabase()
+      .then(() => {
+        if (mounted) {
+          setDbReady(true);
+        }
+      })
+      .catch((error: unknown) => {
+        if (mounted) {
+          const message =
+            error instanceof Error ? error.message : 'Failed to initialize database.';
+          setDbError(message);
+        }
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (fontsLoaded && (dbReady || dbError)) {
       SplashScreen.hideAsync();
     }
-  }, [loaded]);
+  }, [fontsLoaded, dbReady, dbError]);
 
-  if (!loaded) {
+  if (!fontsLoaded || (!dbReady && !dbError)) {
     return null;
+  }
+
+  if (dbError) {
+    return (
+      <View style={styles.errorContainer}>
+        <StatusBar style="light" />
+        <Text style={typography.heading2}>Database Error</Text>
+        <Text style={[typography.bodySecondary, styles.errorText]}>{dbError}</Text>
+      </View>
+    );
   }
 
   return <RootLayoutNav />;
@@ -62,3 +96,17 @@ function RootLayoutNav() {
     </ThemeProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  errorContainer: {
+    flex: 1,
+    backgroundColor: colors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.xl,
+    gap: spacing.sm,
+  },
+  errorText: {
+    textAlign: 'center',
+  },
+});

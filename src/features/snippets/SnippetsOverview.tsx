@@ -1,8 +1,18 @@
-import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { ScreenContainer, SearchInput } from '@/components';
-import type { CodeLanguage } from '@/types';
+import {
+  getFileStats,
+  getSnippetStats,
+  searchSnippets,
+  toggleFavorite,
+  type SnippetStats,
+} from '@/database';
+import { useDebounce } from '@/hooks/useDebounce';
+import { colors, spacing, typography } from '@/theme';
+import type { CodeLanguage, FileStats, Snippet } from '@/types';
 
 import {
   DashboardHeader,
@@ -11,37 +21,87 @@ import {
   QuickActions,
   RecentSnippetsSection,
 } from './components';
-import {
-  POPULAR_LANGUAGES,
-  PREVIEW_DASHBOARD_STATS,
-  PREVIEW_RECENT_SNIPPETS,
-} from './services';
+import { POPULAR_LANGUAGES } from './services';
+import type { DashboardStatItem } from './types';
 
 export function SnippetsOverview() {
   const [query, setQuery] = useState('');
+  const debouncedQuery = useDebounce(query, 250);
   const [selectedLanguage, setSelectedLanguage] = useState<CodeLanguage | null>(null);
-  const [snippets, setSnippets] = useState(PREVIEW_RECENT_SNIPPETS);
+  const [snippets, setSnippets] = useState<Snippet[]>([]);
+  const [stats, setStats] = useState<SnippetStats>({
+    totalSnippets: 0,
+    favoriteSnippets: 0,
+  });
+  const [fileStats, setFileStats] = useState<FileStats>({
+    totalFiles: 0,
+  });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const filteredSnippets = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
-    return snippets.filter((snippet) => {
-      const matchesLanguage =
-        selectedLanguage === null || snippet.language === selectedLanguage;
-      const matchesQuery =
-        normalizedQuery.length === 0 ||
-        snippet.title.toLowerCase().includes(normalizedQuery) ||
-        snippet.language.toLowerCase().includes(normalizedQuery) ||
-        snippet.code.toLowerCase().includes(normalizedQuery);
-      return matchesLanguage && matchesQuery;
-    });
-  }, [query, selectedLanguage, snippets]);
+  const loadDashboard = useCallback(async () => {
+    setError(null);
+    try {
+      const [fetchedSnippets, fetchedStats, fetchedFileStats] = await Promise.all([
+        searchSnippets(debouncedQuery, {
+          language: selectedLanguage,
+        }),
+        getSnippetStats(),
+        getFileStats(),
+      ]);
+      setSnippets(fetchedSnippets);
+      setStats(fetchedStats);
+      setFileStats(fetchedFileStats);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to load snippets.');
+    } finally {
+      setLoading(false);
+    }
+  }, [debouncedQuery, selectedLanguage]);
 
-  const handleToggleFavorite = (snippetId: string) => {
-    setSnippets((prev) =>
-      prev.map((item) =>
-        item.id === snippetId ? { ...item, isFavorite: !item.isFavorite } : item
-      )
-    );
+  useFocusEffect(
+    useCallback(() => {
+      loadDashboard();
+    }, [loadDashboard])
+  );
+
+  const statItems: DashboardStatItem[] = useMemo(
+    () => [
+      {
+        id: 'total',
+        label: 'Total Snippets',
+        value: String(stats.totalSnippets),
+        iosIcon: 'chevron.left.forwardslash.chevron.right',
+        androidIcon: 'code',
+        webIcon: 'code',
+      },
+      {
+        id: 'favorites',
+        label: 'Favorites',
+        value: String(stats.favoriteSnippets),
+        iosIcon: 'star.fill',
+        androidIcon: 'star',
+        webIcon: 'star',
+      },
+      {
+        id: 'files',
+        label: 'Saved Files',
+        value: String(fileStats.totalFiles),
+        iosIcon: 'folder.fill',
+        androidIcon: 'folder',
+        webIcon: 'folder',
+      },
+    ],
+    [stats, fileStats]
+  );
+
+  const handleToggleFavorite = async (snippetId: string) => {
+    try {
+      await toggleFavorite(snippetId);
+      await loadDashboard();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to update favorite.');
+    }
   };
 
   const handleSelectLanguage = (language: CodeLanguage) => {
@@ -62,10 +122,10 @@ export function SnippetsOverview() {
       <SearchInput
         value={query}
         onChangeText={setQuery}
-        placeholder="Search snippets, languages, or code..."
+        placeholder="Search title, code, language, or tags..."
       />
 
-      <DashboardStats stats={PREVIEW_DASHBOARD_STATS} />
+      <DashboardStats stats={statItems} />
 
       <QuickActions
         onCreateSnippet={() => router.push('/snippets/create')}
@@ -78,12 +138,48 @@ export function SnippetsOverview() {
         onSelectLanguage={handleSelectLanguage}
       />
 
-      <RecentSnippetsSection
-        snippets={filteredSnippets}
-        onPressSnippet={(id) => router.push(`/snippets/${id}`)}
-        onToggleFavorite={handleToggleFavorite}
-        onResetFilter={hasActiveFilter ? handleResetFilter : undefined}
-      />
+      {error ? (
+        <View style={styles.errorBox}>
+          <Text style={styles.errorText}>{error}</Text>
+        </View>
+      ) : null}
+
+      {loading ? (
+        <View style={styles.loadingBox}>
+          <ActivityIndicator size="small" color={colors.accent} />
+        </View>
+      ) : (
+        <RecentSnippetsSection
+          snippets={snippets}
+          emptyTitle={hasActiveFilter ? 'No matching snippets' : 'No snippets yet'}
+          emptyDescription={
+            hasActiveFilter
+              ? 'Try a different search query or clear the selected language filter.'
+              : 'Tap Create Snippet above to save your first offline code snippet.'
+          }
+          onPressSnippet={(id) => router.push(`/snippets/${id}`)}
+          onToggleFavorite={handleToggleFavorite}
+          onResetFilter={hasActiveFilter ? handleResetFilter : undefined}
+        />
+      )}
     </ScreenContainer>
   );
 }
+
+const styles = StyleSheet.create({
+  loadingBox: {
+    paddingVertical: spacing.xl,
+    alignItems: 'center',
+  },
+  errorBox: {
+    padding: spacing.md,
+    backgroundColor: 'rgba(239, 68, 68, 0.14)',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.error,
+  },
+  errorText: {
+    ...typography.bodySecondary,
+    color: colors.error,
+  },
+});
