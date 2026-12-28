@@ -1,4 +1,16 @@
 export {
+  clearAllAIHistory,
+  deleteAIExplanation,
+  deleteAIExplanationsForSnippet,
+  getAIExplanationsForSnippet,
+  getAIHistoryCount,
+  saveAIExplanation,
+} from './aiRepository';
+export type {
+  AIExplanationRecord,
+  SaveAIExplanationInput,
+} from './aiRepository';
+export {
   attachFileToSnippet,
   deleteFileRecordByPath,
   detachFileFromSnippet,

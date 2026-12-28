@@ -2,10 +2,12 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { migration001Initial, type Migration } from './001_initial';
 import { migration002Files } from './002_files';
+import { migration003AIExplanations } from './003_ai_explanations';
 
 const MIGRATIONS: readonly Migration[] = [
   migration001Initial,
   migration002Files,
+  migration003AIExplanations,
 ];
 
 export async function runMigrations(db: SQLiteDatabase): Promise<void> {

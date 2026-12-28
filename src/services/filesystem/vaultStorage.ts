@@ -378,6 +378,50 @@ export async function copyFileToFolder(
   return toVaultEntry(record, destinationFile.uri);
 }
 
+export async function saveTextFileToVault(
+  desiredFilename: string,
+  content: string,
+  mimeType: string,
+  targetFolderRelativePath = 'exports'
+): Promise<VaultEntry> {
+  const safeName = validateEntryName(desiredFilename);
+  const root = ensureVaultRoot();
+  const segments = normalizeRelativePath(targetFolderRelativePath);
+  const targetDir =
+    segments.length === 0 ? root : new Directory(root, ...segments);
+
+  if (!targetDir.exists) {
+    targetDir.create({ intermediates: true, idempotent: true });
+    if (segments.length > 0) {
+      await upsertFileRecord({
+        name: segments[segments.length - 1],
+        relativePath: segments.join('/'),
+        extension: '',
+        mimeType: null,
+        size: 0,
+        isDirectory: true,
+      });
+    }
+  }
+
+  const finalName = getUniqueFileName(targetDir, safeName);
+  const destinationFile = new File(targetDir, finalName);
+  destinationFile.create();
+  destinationFile.write(content);
+
+  const relativePath = joinRelativePath(targetFolderRelativePath, finalName);
+  const record = await upsertFileRecord({
+    name: finalName,
+    relativePath,
+    extension: extractExtension(finalName),
+    mimeType,
+    size: destinationFile.size ?? content.length,
+    isDirectory: false,
+  });
+
+  return toVaultEntry(record, destinationFile.uri);
+}
+
 export async function moveFileToFolder(
   sourceRelativePath: string,
   targetFolderRelativePath: string
@@ -459,4 +503,23 @@ export async function searchVaultEntries(query: string): Promise<VaultEntry[]> {
   }
 
   return results;
+}
+
+export function clearAppCacheDirectory(): { clearedItems: number } {
+  const cacheDir = new Directory(Paths.cache);
+  if (!cacheDir.exists) {
+    return { clearedItems: 0 };
+  }
+
+  let clearedItems = 0;
+  for (const item of cacheDir.list()) {
+    try {
+      item.delete();
+      clearedItems += 1;
+    } catch {
+      // Skip locked or system-managed cache entries safely
+    }
+  }
+
+  return { clearedItems };
 }

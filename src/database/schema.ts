@@ -69,3 +69,19 @@ CREATE INDEX IF NOT EXISTS idx_files_name ON files(name);
 CREATE INDEX IF NOT EXISTS idx_files_is_directory ON files(is_directory);
 CREATE INDEX IF NOT EXISTS idx_snippet_files_file_id ON snippet_files(file_id);
 `;
+
+export const CREATE_AI_EXPLANATIONS_TABLE = `
+CREATE TABLE IF NOT EXISTS ai_explanations (
+  id TEXT PRIMARY KEY NOT NULL,
+  snippet_id TEXT NOT NULL,
+  action TEXT NOT NULL,
+  response TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (snippet_id) REFERENCES snippets(id) ON DELETE CASCADE
+);
+`;
+
+export const CREATE_AI_EXPLANATIONS_INDEXES = `
+CREATE INDEX IF NOT EXISTS idx_ai_explanations_snippet_id ON ai_explanations(snippet_id);
+CREATE INDEX IF NOT EXISTS idx_ai_explanations_created_at ON ai_explanations(created_at DESC);
+`;
